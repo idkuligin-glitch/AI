@@ -1,0 +1,76 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.model_selection import GroupShuffleSplit
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import accuracy_score, mean_absolute_error
+from sklearn.tree import DecisionTreeRegressor
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import OneHotEncoder
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.compose import ColumnTransformer
+from sklearn.linear_model import LinearRegression
+from sklearn.linear_model import LogisticRegression
+
+
+data = pd.DataFrame({
+    "hours": [1, 2, 3, 4, 5, 6],
+    "points": [8, 11, 14, 17, 20, 23],
+})
+#1
+# sns.scatterplot(data, x="hours", y="points")
+# model=LinearRegression()
+# x = data[["hours"]]
+# y = data["points"]
+# model.fit(x,y)
+# print(model.coef_,model.intercept_)#coef коофициент перед x intercept свойбодный член
+# print(model.predict([[7]]))
+# plt.show()
+
+#2
+# df = pd.read_csv("school_progress.csv")
+# df = df.dropna(subset=["average_score"])
+# x = df[["grade", "attempts", "hours_spent"]]
+# y = df["average_score"]
+# splitter = GroupShuffleSplit(n_splits=1, test_size=0.25, random_state=42)
+# train_idx, test_idx = next(splitter.split(x, y, groups=df["student_id"]))
+# print(len(set(df["student_id"].iloc[train_idx]) & set(df["student_id"].iloc[test_idx])) > 0)
+# x_train, x_test = x.iloc[train_idx], x.iloc[test_idx]
+# y_train, y_test = y.iloc[train_idx], y.iloc[test_idx]
+# model = LinearRegression()
+# model.fit(x_train,y_train)
+# predict = model.predict(x_test)
+# print(mean_absolute_error(y_test,predict))
+# data = pd.DataFrame({"predict":predict, "true":y_test})
+# fig, axis = plt.subplots(1,1,figsize=(12,5))
+# axis.plot([i for i in range(50,101)], [i for i in range(50,101)])
+# axis.scatter(predict,y_test)
+# plt.show()
+# print(data.head(10))
+
+#3
+df = pd.read_csv("school_progress.csv")
+df["completed"] = (df["status"]=="completed").astype(int)
+x=df[["grade", "attempts", "hours_spent"]]
+y=df["completed"]
+splitter = GroupShuffleSplit(n_splits=1, test_size=0.25, random_state=42)
+train_idx, test_idx = next(splitter.split(x, y, groups=df["student_id"]))
+print(len(set(df["student_id"].iloc[train_idx]) & set(df["student_id"].iloc[test_idx])) > 0)
+x_train, x_test = x.iloc[train_idx], x.iloc[test_idx]
+y_train, y_test = y.iloc[train_idx], y.iloc[test_idx]
+model = Pipeline(steps=[
+    ("scale", StandardScaler()),
+    ("model", LogisticRegression(max_iter=2000))
+])
+model.fit(x_train,y_train)
+predict = model.predict(x_test)
+accuracy = accuracy_score(y_test,predict)
+print(accuracy)
+predict_proba = model.predict_proba(x_test)
+print(predict_proba)
+data = pd.DataFrame({"predict":predict, "true":y_test.values, "predict_proba_0" : predict_proba[0:,0], "predict_proba_1" : predict_proba[0:,1]})
+print(data)
+print(model.classes_)
+
+
